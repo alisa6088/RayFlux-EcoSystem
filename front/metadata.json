@@ -1,0 +1,6 @@
+{
+  "name": "SolarRoof MVP",
+  "description": "Rooftop potential estimation for PV panels with map drawing and AI reporting.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

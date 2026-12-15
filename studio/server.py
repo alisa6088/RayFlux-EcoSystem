@@ -3,8 +3,15 @@ studio/server.py
 FastAPI Application for RayFlux Studio — Unified Operations, Multi-Area GIS,
 CV Profile Builder, Data Explorer, PostGIS Monitor & Pipeline Control Center.
 """
+import mimetypes
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+# Fix Windows Registry MIME bug where `.js` is mapped to `text/plain` (breaks ES modules)
+mimetypes.add_type("application/javascript", ".js")
+mimetypes.add_type("application/javascript", ".mjs")
+mimetypes.add_type("text/css", ".css")
+mimetypes.add_type("image/svg+xml", ".svg")
 
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, Response
@@ -38,12 +45,17 @@ from studio.gis_service import (
 )
 from studio.job_runner import job_manager
 from studio.smart_logger import studio_logger
+from studio.user_api import router as user_portal_router
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+FRONT_DIST_DIR = PROJECT_ROOT / "front" / "dist"
 
 app = FastAPI(title="RayFlux Studio — Solar Intelligence Control Center", version="1.0.0")
+app.include_router(user_portal_router)
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+if (FRONT_DIST_DIR / "assets").exists():
+    app.mount("/assets", StaticFiles(directory=str(FRONT_DIST_DIR / "assets")), name="user-assets")
 
 
 # ---------------- Pydantic Request Schemas ----------------
@@ -104,13 +116,26 @@ class SaveSolarYamlRequest(BaseModel):
     yaml_text: str
 
 
-# ---------------- Root UI ----------------
+# ---------------- Dual Frontend Routes (User Portal at `/` & Admin Studio at `/admin`) ----------------
 
 @app.get("/", response_class=HTMLResponse)
-def serve_index():
+@app.get("/app", response_class=HTMLResponse)
+def serve_user_portal():
+    """Serves the public/user-facing React Solar Portal (read-only, no admin controls)."""
+    user_index = FRONT_DIST_DIR / "index.html"
+    if user_index.exists():
+        return HTMLResponse(user_index.read_text(encoding="utf-8"))
+    # Fallback to Admin Studio only if front/dist has not been built yet
+    return serve_admin_studio()
+
+
+@app.get("/admin", response_class=HTMLResponse)
+@app.get("/admin/", response_class=HTMLResponse)
+def serve_admin_studio():
+    """Serves the full RayFlux Studio Admin Control Center (unchanged)."""
     index_file = STATIC_DIR / "index.html"
     if not index_file.exists():
-        return HTMLResponse("<h1>RayFlux Studio UI not built yet.</h1>", status_code=500)
+        return HTMLResponse("<h1>RayFlux Studio Admin UI not found.</h1>", status_code=500)
     return HTMLResponse(index_file.read_text(encoding="utf-8"))
 
 

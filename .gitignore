@@ -64,6 +64,11 @@ config/profiles/area_*.yaml
 database/core/rfx_areas_registry.json
 database/core/rfx_db_asset_catalog.json
 
+# React User Portal build artifacts & dependencies
+front/node_modules/
+front/dist/
+front/*.zip
+
 # Case study input GIS binaries (user-supplied per run)
 data/case_study_aoi/*.shp
 data/case_study_aoi/*.shx
